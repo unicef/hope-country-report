@@ -13,7 +13,7 @@ from django.db.models import JSONField, Q
 from django.db.utils import InterfaceError, OperationalError
 from django.utils import timezone
 from django_celery_boost.models import CeleryTaskModel
-from sentry_sdk import capture_exception, configure_scope
+from sentry_sdk import capture_exception, new_scope
 
 from hope_country_report.apps.core.models import CountryOffice
 from hope_country_report.state import state
@@ -118,7 +118,7 @@ class Query(RunnerQueueMixin, CeleryTaskModel, PowerQueryCeleryFields, PowerQuer
         retryable_error: OperationalError | None = None
 
         db_alias = getattr(settings, "POWER_QUERY_DB_ALIAS", "default")
-        with configure_scope() as scope:
+        with new_scope() as scope:
             scope.set_tag("power_query", True)
             scope.set_tag("power_query.name", self.name)
             for a in args:

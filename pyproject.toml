@@ -87,7 +87,7 @@ dependencies = [
   "pyzipper",
   "qrcode",
   "redis",
-  "sentry-sdk",
+  "sentry-sdk>=3,<4",
   "setuptools",
   "shapely",
   "social-auth-app-django>=7,<8",

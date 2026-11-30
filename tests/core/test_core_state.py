@@ -15,7 +15,7 @@ def test_state_set_middleware_call(rf, admin_user):
     get_response = Mock(return_value=Mock(status_code=200))
     mw = StateSetMiddleware(get_response)
 
-    with patch("hope_country_report.middleware.state.configure_scope"):
+    with patch("hope_country_report.middleware.state.new_scope"):
         response = mw(request)
 
     get_response.assert_called_once_with(request)
@@ -28,7 +28,7 @@ def test_state_set_middleware_calls_get_response(rf, admin_user):
     get_response = Mock(return_value=Mock(status_code=200))
     mw = StateSetMiddleware(get_response)
 
-    with patch("hope_country_report.middleware.state.configure_scope"):
+    with patch("hope_country_report.middleware.state.new_scope"):
         mw(request)
 
     get_response.assert_called_once()

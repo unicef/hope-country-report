@@ -30,7 +30,7 @@ from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.utils.safestring import mark_safe
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-from sentry_sdk import capture_exception, configure_scope
+from sentry_sdk import capture_exception, new_scope
 
 if TYPE_CHECKING:
     from hope_country_report.types.django import AnyModel
@@ -365,7 +365,7 @@ def dict_hash(dictionary: dict[str, Any]) -> str:
 def sentry_tags(func: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
-        with configure_scope() as scope:
+        with new_scope() as scope:
             scope.set_tag("celery", True)
             scope.set_tag("celery_task", func.__name__)
 

@@ -1,7 +1,7 @@
 import logging
 from typing import TYPE_CHECKING
 
-from sentry_sdk import configure_scope
+from sentry_sdk import new_scope
 
 from hope_country_report.apps.tenant.utils import RequestHandler
 
@@ -22,11 +22,11 @@ class StateSetMiddleware:
 
     def __call__(self, request: "AuthHttpRequest") -> "HttpResponse":
         state = self.handler.process_request(request)
-        with configure_scope() as scope:
+        with new_scope() as scope:
             scope.set_tag("state:cookie", state.tenant_cookie)
             scope.set_tag("state:tenant", state.tenant)
             scope.set_tag("state:state", state)
-        return self.get_response(request)
+            return self.get_response(request)
 
 
 class StateClearMiddleware:

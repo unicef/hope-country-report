@@ -10,7 +10,6 @@ if SENTRY_DSN:  # pragma: no cover
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=env("SENTRY_ENVIRONMENT"),
-        send_default_pii=True,
-        enable_tracing=True,
+        traces_sample_rate=1.0,
         integrations=[DjangoIntegration(), CeleryIntegration()],
     )
