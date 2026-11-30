@@ -464,6 +464,9 @@ class DataCollectingType(HopeModel):
     recalculate_composition = models.BooleanField(null=True)
     weight = models.SmallIntegerField(null=True)
     collects_individual_data = models.BooleanField(null=True)
+    payee_type = models.ForeignKey(
+        "Payeetype", on_delete=models.DO_NOTHING, related_name="datacollectingtype_payee_type", blank=True, null=True
+    )
 
     class Meta:
         managed = False
@@ -517,6 +520,34 @@ class DatacollectingtypeLimitTo(HopeModel):
 
     class Tenant:
         tenant_filter_field: str = "__all__"
+
+
+class Payeetype(HopeModel):
+    id = models.UUIDField(primary_key=True)
+    created_at = models.DateTimeField(null=True)
+    updated_at = models.DateTimeField(null=True)
+    name = models.CharField(unique=True, null=True)
+    gl_code = models.CharField(null=True)
+    description = models.TextField(null=True)
+    active = models.BooleanField(null=True)
+    weight = models.SmallIntegerField(null=True)
+    default_data_collecting_type = models.ForeignKey(
+        DataCollectingType,
+        on_delete=models.DO_NOTHING,
+        related_name="payeetype_default_data_collecting_type",
+        blank=True,
+        null=True,
+    )
+
+    class Meta:
+        managed = False
+        db_table = "core_payeetype"
+
+    class Tenant:
+        tenant_filter_field: str = "__all__"
+
+    def __str__(self) -> str:
+        return str(self.name)
 
 
 class Periodicasyncjob(HopeModel):
@@ -2684,7 +2715,10 @@ class Beneficiarygroup(HopeModel):
     group_label_plural = models.CharField(null=True)
     member_label = models.CharField(null=True)
     member_label_plural = models.CharField(null=True)
-    master_detail = models.BooleanField(null=True)
+    payee_type = models.ForeignKey(
+        Payeetype, on_delete=models.DO_NOTHING, related_name="beneficiarygroup_payee_type", blank=True, null=True
+    )
+    active = models.BooleanField(null=True)
 
     class Meta:
         managed = False
@@ -2695,6 +2729,29 @@ class Beneficiarygroup(HopeModel):
 
     def __str__(self) -> str:
         return str(self.name)
+
+
+class BeneficiarygroupDataCollectingTypes(HopeModel):
+    id = models.BigAutoField(primary_key=True)
+    beneficiarygroup = models.ForeignKey(
+        Beneficiarygroup,
+        on_delete=models.DO_NOTHING,
+        related_name="beneficiarygroupdatacollectingtypes_beneficiarygroup",
+        null=True,
+    )
+    datacollectingtype = models.ForeignKey(
+        DataCollectingType,
+        on_delete=models.DO_NOTHING,
+        related_name="beneficiarygroupdatacollectingtypes_datacollectingtype",
+        null=True,
+    )
+
+    class Meta:
+        managed = False
+        db_table = "program_beneficiarygroup_data_collecting_types"
+
+    class Tenant:
+        tenant_filter_field: str = "__all__"
 
 
 class Program(HopeModel):
