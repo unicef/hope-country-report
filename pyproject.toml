@@ -69,7 +69,7 @@ dependencies = [
   "djangorestframework-gis",
   "docutils",
   "docx2pdf",
-  "docxtpl",
+  "docform",
   "drf-extensions",
   "flower",
   "geojson",
