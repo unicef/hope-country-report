@@ -268,6 +268,7 @@ def bitcaster_settings(settings):
     settings.BITCASTER_ORGANIZATION_SLUG = "org"
     settings.BITCASTER_PROJECT_SLUG = "project"
     settings.BITCASTER_APPLICATION_SLUG = "app"
+    settings.BITCASTER_USER_ADAPTER = None
     return settings
 
 
