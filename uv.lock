@@ -1312,6 +1312,20 @@ wheels = [
 ]
 
 [[package]]
+name = "docform"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jinja2" },
+    { name = "lxml" },
+    { name = "python-docx" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f1/0a/9a007f584994ef2e3c45de8578092ad4f4674628a305d8258c7383393bb4/docform-1.1.0.tar.gz", hash = "sha256:5f0e00bb3a61aa7d1cbad6b5269b1b2ddbc80e2d7eb90e2c0e9f38ed73a495c8", size = 2139376, upload-time = "2026-12-06T01:30:48.351Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ba/e0/f50997f5737256549909f248fedeac11fde2a2d244c60c1e343cbcd36e67/docform-1.1.0-py3-none-any.whl", hash = "sha256:8dd081d42847611dfb5f59e6e28daa44cf85a0589713848085ee1fdd22c053b9", size = 41406, upload-time = "2026-12-06T01:30:46.724Z" },
+]
+
+[[package]]
 name = "docker"
 version = "7.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1346,20 +1360,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ab/5d/112531fff53cf60513e14fa1707755c874d47880ec4de7b2235302ad19a0/docx2pdf-0.1.8.tar.gz", hash = "sha256:6d2c20f9ad36eec75f4da017dc7a97622946954a6124ca0b11772875fa86fbed", size = 6483, upload-time = "2021-12-11T16:56:36.75Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/53/4f/1155781308281e67f80b829738a29e5354e03664c62311f753056afc873b/docx2pdf-0.1.8-py3-none-any.whl", hash = "sha256:00be1401fd486640314e993423a0a1cbdbc21142186f68549d962d505b2e8a12", size = 6741, upload-time = "2021-12-11T16:56:35.163Z" },
-]
-
-[[package]]
-name = "docxtpl"
-version = "0.20.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "jinja2" },
-    { name = "lxml" },
-    { name = "python-docx" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b2/b4/4435f3fcb1357ec441079c4af1dda3ea926fad6dcead4aed2d93b369944e/docxtpl-0.20.2.tar.gz", hash = "sha256:eddf3350d70b4d123208e801d585bcb313d21044a377a14f75a66d0965841de1", size = 17890, upload-time = "2025-11-13T12:47:15.943Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a4/ad/e07939d8e020e513d3860400413ba1e0e06102c469639b440d921337efef/docxtpl-0.20.2-py3-none-any.whl", hash = "sha256:626d5c570a46a62b2ca73b4d08f1c240fa031a5bc45371e1466a4fe184923d10", size = 17881, upload-time = "2025-11-13T12:47:13.704Z" },
 ]
 
 [[package]]
@@ -1621,9 +1621,9 @@ dependencies = [
     { name = "django-zen-queries" },
     { name = "djangorestframework" },
     { name = "djangorestframework-gis" },
+    { name = "docform" },
     { name = "docutils" },
     { name = "docx2pdf" },
-    { name = "docxtpl" },
     { name = "drf-extensions" },
     { name = "flower" },
     { name = "geojson" },
@@ -1785,9 +1785,9 @@ requires-dist = [
     { name = "djangorestframework" },
     { name = "djangorestframework-gis" },
     { name = "djangorestframework-stubs", marker = "extra == 'mypy'" },
+    { name = "docform" },
     { name = "docutils" },
     { name = "docx2pdf" },
-    { name = "docxtpl" },
     { name = "drf-api-checker", marker = "extra == 'dev'" },
     { name = "drf-extensions" },
     { name = "factory-boy", marker = "extra == 'dev'" },
