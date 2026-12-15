@@ -11,7 +11,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db.models.manager import BaseManager
-from docxtpl import DocxTemplate
+from docform import DocxTemplate
 from pypdf import PdfReader
 from strategy_field.utils import fqn
 from testutils.factories import DatasetFactory

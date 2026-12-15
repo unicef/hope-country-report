@@ -162,7 +162,7 @@ class ToWord(ProcessorStrategy):
     needs_file = True
 
     def process(self, context: "dict[str, Any]") -> "ProcessorResult":
-        from docxtpl import DocxTemplate
+        from docform import DocxTemplate
         from jinja2.sandbox import SandboxedEnvironment
 
         tpl: "ReportTemplate" = self.formatter.template
