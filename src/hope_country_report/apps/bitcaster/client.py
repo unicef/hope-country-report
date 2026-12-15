@@ -33,11 +33,14 @@ def get_client() -> "AbstractClient | None":
     return _state["client"]
 
 
-def trigger_event(event_name: str, payload: dict[str, Any]) -> None:
+def trigger_event(event_name: str, payload: dict[str, Any], options: dict[str, Any] | None = None) -> None:
     client = get_client()
     if client is None:
         return
-    future = client.trigger_event(event_name, context=payload)
+    kwargs: dict[str, Any] = {"context": payload}
+    if options:
+        kwargs["options"] = options
+    future = client.trigger_event(event_name, **kwargs)
 
     def _on_done(f: Any) -> None:
         if f.exception():
