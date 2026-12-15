@@ -1872,6 +1872,7 @@ class Accountattachment(HopeModel):
     account = models.ForeignKey(
         Account, on_delete=models.DO_NOTHING, related_name="accountattachment_account", null=True
     )
+    extra = models.BooleanField(null=True)
 
     class Meta:
         managed = False
@@ -1905,6 +1906,9 @@ class Approval(HopeModel):
     approval_process = models.ForeignKey(
         "Approvalprocess", on_delete=models.DO_NOTHING, related_name="approval_approval_process", null=True
     )
+    created_by_name = models.CharField(null=True)
+    created_by_job_title = models.CharField(null=True)
+    created_by_job_title_source = models.CharField(null=True)
 
     class Meta:
         managed = False
@@ -1927,6 +1931,15 @@ class Approvalprocess(HopeModel):
     payment_plan = models.ForeignKey(
         "PaymentPlan", on_delete=models.DO_NOTHING, related_name="approvalprocess_payment_plan", null=True
     )
+    sent_for_approval_by_name = models.CharField(null=True)
+    sent_for_approval_by_job_title = models.CharField(null=True)
+    sent_for_approval_by_job_title_source = models.CharField(null=True)
+    sent_for_authorization_by_name = models.CharField(null=True)
+    sent_for_authorization_by_job_title = models.CharField(null=True)
+    sent_for_authorization_by_job_title_source = models.CharField(null=True)
+    sent_for_finance_release_by_name = models.CharField(null=True)
+    sent_for_finance_release_by_job_title = models.CharField(null=True)
+    sent_for_finance_release_by_job_title_source = models.CharField(null=True)
 
     class Meta:
         managed = False
@@ -2376,6 +2389,9 @@ class PaymentPlan(HopeModel):
         blank=True,
         null=True,
     )
+    closed_by_name = models.CharField(null=True)
+    closed_by_job_title = models.CharField(null=True)
+    closed_by_job_title_source = models.CharField(null=True)
 
     class Meta:
         managed = False
