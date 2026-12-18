@@ -3,6 +3,7 @@ import zipfile
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.core.files import File
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from hope_country_report.apps.power_query.validators import (
@@ -52,14 +53,66 @@ def test_mime_type_accepted(name):
 @pytest.mark.parametrize(
     ("name", "content_type"),
     [
+        ("template.pdf", "application/octet-stream"),
+        ("template.docx", "application/octet-stream"),
+        ("template.pdf", ""),
+        ("template.docx", ""),
+    ],
+)
+def test_mime_type_accepts_generic_browser_mime(name, content_type):
+    validate_template_mime_type(_upload(name, content_type=content_type))
+
+
+def test_mime_type_accepts_stored_file_without_content_type():
+    validate_template_mime_type(File(io.BytesIO(b"%PDF-1.4\n"), name="South_Sudan_SRCT_2026.pdf"))
+
+
+@pytest.mark.parametrize(
+    ("name", "content_type"),
+    [
         ("template.pdf", "text/html"),
         ("template.docx", "application/zip"),
-        ("template.pdf", "application/octet-stream"),
     ],
 )
 def test_mime_type_rejected(name, content_type):
     with pytest.raises(ValidationError):
         validate_template_mime_type(_upload(name, content_type=content_type))
+
+
+@pytest.mark.django_db
+def test_report_template_accepts_generic_mime_on_create():
+    from hope_country_report.apps.power_query.models import ReportTemplate
+
+    template = ReportTemplate(
+        name="SSD SRCT 2026 create",
+        file_suffix=".pdf",
+        doc=SimpleUploadedFile(
+            "South_Sudan_SRCT_2026.pdf",
+            b"%PDF-1.4\n%%EOF\n",
+            content_type="application/octet-stream",
+        ),
+    )
+
+    template.full_clean()
+
+
+@pytest.mark.django_db
+def test_report_template_full_clean_on_existing_file():
+    from testutils.factories import ReportTemplateFactory
+
+    template = ReportTemplateFactory(
+        name="SSD SRCT 2026 existing",
+        file_suffix=".pdf",
+        doc=SimpleUploadedFile(
+            "South_Sudan_SRCT_2026.pdf",
+            b"%PDF-1.4\n%%EOF\n",
+            content_type="application/pdf",
+        ),
+    )
+    template.name = "SSD SRCT 2026 renamed"
+
+    template.full_clean()
+    template.save()
 
 
 def test_content_rejects_fake_pdf():

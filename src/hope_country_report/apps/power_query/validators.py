@@ -43,6 +43,12 @@ def validate_template_mime_type(value) -> None:
     suffix = Path(value.name).suffix.lower()
     allowed = ALLOWED_TEMPLATE_MIME_TYPES.get(suffix, frozenset())
     content_type = (getattr(value, "content_type", "") or "").split(";", 1)[0].strip().lower()
+    if not content_type or content_type == "application/octet-stream":
+        # Stored FieldFile instances do not carry content_type, and some
+        # browsers/uploads report a generic MIME type for valid files.  The
+        # extension allowlist and validate_template_content (magic bytes)
+        # remain authoritative in that case.
+        content_type = next(iter(allowed), "")
     if content_type not in allowed:
         raise ValidationError(
             "Unsupported template MIME type.",
