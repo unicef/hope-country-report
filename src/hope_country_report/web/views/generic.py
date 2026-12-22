@@ -187,6 +187,7 @@ def download(request: "HttpRequest", path: str) -> HttpResponse | StreamingHttpR
     file = getattr(obj, field_name)
     response = StreamingHttpResponse(file, content_type="application/force-download")
     response["Content-Disposition"] = f'attachment; filename="{os.path.basename(file.name)}"'
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 

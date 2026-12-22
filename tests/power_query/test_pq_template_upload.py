@@ -5,6 +5,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.files.uploadedfile import SimpleUploadedFile
+from pypdf import PdfWriter
 
 from hope_country_report.apps.power_query.validators import (
     MAX_TEMPLATE_SIZE,
@@ -15,12 +16,28 @@ from hope_country_report.apps.power_query.validators import (
     validate_template_size,
 )
 
+POLYGLOT_PDF_SVG = (
+    b'%PDF-1.1\n<svg xmlns="http://www.w3.org/2000/svg" onload="alert(document.domain)">\n'
+    b"  <script>alert(document.cookie)</script>\n"
+    b"</svg>"
+)
 
-def _docx_bytes() -> bytes:
+
+def _pdf_bytes() -> bytes:
+    buffer = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def _docx_bytes(document_xml: str = "<document/>", extra_files: dict[str, str] | None = None) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as z:
         z.writestr("[Content_Types].xml", "<Types/>")
-        z.writestr("word/document.xml", "<document/>")
+        z.writestr("word/document.xml", document_xml)
+        for name, body in (extra_files or {}).items():
+            z.writestr(name, body)
     return buffer.getvalue()
 
 
@@ -55,8 +72,6 @@ def test_mime_type_accepted(name):
     [
         ("template.pdf", "application/octet-stream"),
         ("template.docx", "application/octet-stream"),
-        ("template.pdf", ""),
-        ("template.docx", ""),
     ],
 )
 def test_mime_type_accepts_generic_browser_mime(name, content_type):
@@ -64,19 +79,41 @@ def test_mime_type_accepts_generic_browser_mime(name, content_type):
 
 
 def test_mime_type_accepts_stored_file_without_content_type():
-    validate_template_mime_type(File(io.BytesIO(b"%PDF-1.4\n"), name="South_Sudan_SRCT_2026.pdf"))
+    validate_template_mime_type(File(io.BytesIO(_pdf_bytes()), name="South_Sudan_SRCT_2026.pdf"))
 
 
 @pytest.mark.parametrize(
     ("name", "content_type"),
     [
+        ("template.pdf", "text/plain"),
         ("template.pdf", "text/html"),
+        ("template.pdf", "image/svg+xml"),
+        ("template.pdf", ""),
         ("template.docx", "application/zip"),
+        ("template.docx", "text/plain"),
+        ("template.docx", ""),
     ],
 )
 def test_mime_type_rejected(name, content_type):
     with pytest.raises(ValidationError):
         validate_template_mime_type(_upload(name, content_type=content_type))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("bad_mime", ["text/plain", "text/html", "image/svg+xml", ""])
+def test_report_template_full_clean_rejects_bad_mime_on_field_file(bad_mime):
+    """FieldFile wraps UploadedFile; full_clean must still reject invalid MIME types."""
+    from hope_country_report.apps.power_query.models import ReportTemplate
+
+    template = ReportTemplate(
+        name=f"Bad MIME {bad_mime or 'empty'}",
+        file_suffix=".pdf",
+        doc=SimpleUploadedFile("valid.pdf", _pdf_bytes(), content_type=bad_mime),
+    )
+
+    with pytest.raises(ValidationError) as exc_info:
+        template.full_clean()
+    assert "doc" in exc_info.value.message_dict
 
 
 @pytest.mark.django_db
@@ -88,7 +125,7 @@ def test_report_template_accepts_generic_mime_on_create():
         file_suffix=".pdf",
         doc=SimpleUploadedFile(
             "South_Sudan_SRCT_2026.pdf",
-            b"%PDF-1.4\n%%EOF\n",
+            _pdf_bytes(),
             content_type="application/octet-stream",
         ),
     )
@@ -105,7 +142,7 @@ def test_report_template_full_clean_on_existing_file():
         file_suffix=".pdf",
         doc=SimpleUploadedFile(
             "South_Sudan_SRCT_2026.pdf",
-            b"%PDF-1.4\n%%EOF\n",
+            _pdf_bytes(),
             content_type="application/pdf",
         ),
     )
@@ -115,9 +152,17 @@ def test_report_template_full_clean_on_existing_file():
     template.save()
 
 
-def test_content_rejects_fake_pdf():
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"<html>not a pdf</html>",
+        b"%PDF-1.4\n%%EOF\n",
+        POLYGLOT_PDF_SVG,
+    ],
+)
+def test_content_rejects_fake_and_polyglot_pdf(payload):
     with pytest.raises(ValidationError):
-        validate_template_content(_upload("fake.pdf", b"<html>not a pdf</html>"))
+        validate_template_content(_upload("fake.pdf", payload))
 
 
 def test_content_rejects_plain_zip_as_docx():
@@ -128,12 +173,29 @@ def test_content_rejects_plain_zip_as_docx():
         validate_template_content(_upload("fake.docx", buffer.getvalue()))
 
 
+def test_content_rejects_malformed_docx_xml():
+    with pytest.raises(ValidationError):
+        validate_template_content(_upload("bad.docx", _docx_bytes(document_xml="<document><unclosed>")))
+
+
+def test_content_rejects_xxe_in_docx_xml():
+    xxe = '<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><doc>&xxe;</doc>'
+    with pytest.raises(ValidationError):
+        validate_template_content(_upload("xxe.docx", _docx_bytes(document_xml=xxe)))
+
+
+def test_content_rejects_xxe_in_docx_rels():
+    xxe = '<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><Relationships/>'
+    with pytest.raises(ValidationError):
+        validate_template_content(_upload("xxe_rels.docx", _docx_bytes(extra_files={"_rels/.rels": xxe})))
+
+
 def test_content_accepts_valid_docx():
     validate_template_content(_upload("ok.docx", _docx_bytes()))
 
 
 def test_content_accepts_valid_pdf():
-    validate_template_content(_upload("ok.pdf", b"%PDF-1.7\n..."))
+    validate_template_content(_upload("ok.pdf", _pdf_bytes()))
 
 
 def test_size_rejected():
