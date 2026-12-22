@@ -42,7 +42,7 @@ def test_user_creation_registers_user(hcr_bitcaster):
     assert call["first_name"] == "Alice"
     assert call["last_name"] == "Doe"
     assert call["active"] is True
-    assert call["addresses"] == [{"value": "alice@example.com"}]
+    assert call["addresses"] == [{"value": "alice@example.com", "assign_to_preferred_channel": True}]
     assert call["project"] == "hope"
     assert call["application"] == "country-report"
 
