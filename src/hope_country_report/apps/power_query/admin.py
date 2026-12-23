@@ -1,4 +1,5 @@
 import logging
+import os
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Callable
 
@@ -14,15 +15,17 @@ from constance import config
 from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin import ModelAdmin
+from django.contrib.admin.widgets import AdminFileWidget
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import connections, models
 from django.db.models import F, QuerySet
 from django.db.models.sql.query import Query as SQLQuery
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, StreamingHttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.module_loading import import_string
 from django_celery_boost.admin import CeleryTaskModelAdmin
 from smart_admin.mixins import DisplayAllMixin, LinkedObjectsMixin
@@ -433,6 +436,26 @@ class FormatterAdmin(
         return render(request, "admin/power_query/formatter/test.html", context)
 
 
+class _DownloadMediaFileProxy:
+    def __init__(self, field_file: "Any") -> None:
+        self._field_file = field_file
+
+    @property
+    def url(self) -> str:
+        return reverse("download-media", args=[self._field_file.name])
+
+    def __str__(self) -> str:
+        return str(self._field_file)
+
+
+class DownloadMediaAdminFileWidget(AdminFileWidget):
+    def get_context(self, name: str, value: "Any", attrs: "Any") -> dict[str, "Any"]:
+        context = super().get_context(name, value, attrs)
+        if context["widget"].get("is_initial") and value and getattr(value, "name", None):
+            context["widget"]["value"] = _DownloadMediaFileProxy(value)
+        return context
+
+
 @admin.register(ReportTemplate)
 class ReportTemplateAdmin(
     TenantAwareAdminMixin,
@@ -443,12 +466,33 @@ class ReportTemplateAdmin(
 ):
     list_display = (
         "name",
-        "doc",
+        "doc_link",
         "file_suffix",
     )
     search_fields = ("name",)
     list_filter = ("file_suffix",)
     autocomplete_fields = ("country_office",)
+
+    @admin.display(description="Doc", ordering="doc")
+    def doc_link(self, obj: ReportTemplate) -> str:
+        if not obj.doc:
+            return "-"
+        return format_html('<a href="{}">{}</a>', reverse("download-media", args=[obj.doc.name]), obj.doc.name)
+
+    def formfield_for_dbfield(self, db_field: models.Field, request: HttpRequest, **kwargs: "Any") -> "Any":
+        if db_field.name == "doc":
+            kwargs["widget"] = DownloadMediaAdminFileWidget
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    @button()
+    def download(self, request: HttpRequest, pk: str) -> HttpResponse | StreamingHttpResponse:
+        tpl = self.get_object(request, pk)
+        if tpl is None or not tpl.doc:
+            raise Http404
+        response = StreamingHttpResponse(tpl.doc, content_type="application/force-download")
+        response["Content-Disposition"] = f'attachment; filename="{os.path.basename(tpl.doc.name)}"'
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @button()
     def preview(self, request: "HttpRequest", pk: int) -> HttpResponse:

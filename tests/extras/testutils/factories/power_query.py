@@ -1,8 +1,10 @@
+import io
 from typing import TYPE_CHECKING
 
 import factory
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
+from pypdf import PdfWriter
 from strategy_field.utils import fqn
 
 from hope_country_report.apps.power_query.models import (
@@ -41,6 +43,14 @@ class QueryFactory(AutoRegisterModelFactory):
         django_get_or_create = ("name",)
 
 
+def _minimal_pdf_bytes() -> bytes:
+    buffer = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
 class ReportTemplateFactory(AutoRegisterModelFactory):
     name = factory.Sequence(lambda n: f"ReportTemplate {n}")
 
@@ -51,7 +61,7 @@ class ReportTemplateFactory(AutoRegisterModelFactory):
     country_office = factory.SubFactory(CountryOfficeFactory)
     file_suffix = ".pdf"
     doc = factory.LazyAttribute(
-        lambda _: SimpleUploadedFile("test_template.pdf", b"Test file content", content_type="application/pdf")
+        lambda _: SimpleUploadedFile("test_template.pdf", _minimal_pdf_bytes(), content_type="application/pdf")
     )
 
 
